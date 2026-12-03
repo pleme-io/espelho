@@ -1,10 +1,5 @@
 name: ci
 
-# Test gate — the cargo-auto-release.yml reusable bumps + publishes but does
-# NOT run tests (publish is no-verify), so this workflow is the repo's
-# `cargo test` gate, same shape as estante/shigoto. clippy is informational
-# per the fleet pattern; pedantic warnings are advisory, not gates.
-
 on:
   push:
     branches:
@@ -15,23 +10,18 @@ on:
   workflow_dispatch:
 
 jobs:
-  test:
-    name: cargo test + clippy + fmt (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+  check:
+    uses: pleme-io/substrate/.github/workflows/cargo-ci.yml@main
+    with:
+      fmt-check: true
+      nix-tests-min-passed: '1'
+    secrets: inherit
+
+  clippy:
+    if: ${{ vars.PLEME_RUNNER_CARGO == 'on' }}
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: cargo fmt --check
-        run: cargo fmt --all -- --check
-
+      - uses: actions/checkout@v4
       - name: cargo clippy (informational)
         run: cargo clippy --all-targets
         continue-on-error: true
-
-      - name: cargo test
-        run: cargo test --all-targets
